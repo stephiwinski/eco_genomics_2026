@@ -228,3 +228,28 @@ received.
 ![](final_project/myresults/observed_features.png){width="608"}
 
 ![](final_project/myresults/shannon_index.png){width="596"}
+
+## 12/3/2026 - Group Project Notes
+
+Jaccard
+
+Bray
+
+Unifrac
+
+wunifrac
+
+there is very little difference in diversity. There is a very little
+change. Very resilient microbiome.
+
+look into tank trajectories
+
+- filtering by treatment than plot each of the tanks in each treatment.
+
+  each treatment and then each tank looking at A - S - R
+
+  - acclimation
+
+  - stress
+
+  - recovery

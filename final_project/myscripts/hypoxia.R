@@ -1582,17 +1582,18 @@ summary(model_34_observed)
 
 anova(model_34_observed)
 
-
+## Beta ####
 ###############################################################
 ## DISTANCE MATRICES
 ###############################################################
 
-jaccard_dist = phyloseq::distance(ps.skin.rare, method = "bray", binary = T)
+jaccard_dist = phyloseq::distance(ps.skin.rare, method = "jaccard", binary = T)
 bray_dist    = phyloseq::distance(ps.skin.rare, method = "bray", weighted = T)
 unif_dist    = phyloseq::distance(ps.skin.rare, method = "unifrac", weighted = F)
-wunif_dist   = phyloseq::distance(ps.skin.rare, method = "unifrac", weighted = T)
+wunif_dist   = phyloseq::distance(ps.skin.rare, method = "wunifrac", weighted = T)
 
 meta_df <- as(sample_data(ps.skin.rare), "data.frame")
+
 
 
 ###############################################################
@@ -1608,10 +1609,18 @@ jacc.adonis.simple <- adonis2(
   by = "margin"
 )
 
+jacc.adonis.simple <- adonis2(
+  #  jaccard_dist ~ type_1 + stream_1 + location,
+  jaccard_dist ~ Week + Temp + Ox + Tank,
+  data = meta_df,
+  permutations = 9999,
+  by = "margin"
+)
+
 ## BRAY
 bray.adonis.simple <- adonis2(
   #  bray_dist ~ type_1 + stream_1 + location,
-  bray_dist ~ type_1 + latitude + location,
+  bray_dist ~ Week + Temp + Ox,
   data = meta_df,
   permutations = 9999,
   by = "margin"
@@ -1620,7 +1629,7 @@ bray.adonis.simple <- adonis2(
 ## UNIFRAC
 unif.adonis.simple <- adonis2(
   #unif_dist ~ type_1 + stream_1 + location,
-  unif_dist ~ type_1 + latitude + location,
+  unif_dist ~ Week + Temp + Ox,
   data = meta_df,
   permutations = 9999,
   by = "margin"
@@ -1629,14 +1638,14 @@ unif.adonis.simple <- adonis2(
 ## WUNIFRAC
 wunif.adonis.simple <- adonis2(
   #  wunif_dist ~ type_1 + stream_1 + location,
-  wunif_dist ~ type_1 + latitude + location,
+  wunif_dist ~ Week + Temp + Ox,
   data = meta_df,
   permutations = 9999,
   by = "margin"
 )
 
-## JACCARD
-ordination.jacc = ordinate(ps.skin.rare, method = "PCoA", distance = jaccard_dist)
+## JACCARD ####
+ordination.jacc = ordinate(ps.skin.rare, method = "PCoA", distance = jacc_dist)
 
 jaccard <- plot_ordination(ps.skin.rare, ordination.jacc, color = "Treatment_main") + 
   theme(aspect.ratio=1)
@@ -1672,7 +1681,8 @@ centroids <- ord_data %>%
   dplyr::group_by(
     Treatment_main,
     Ox,
-    Temp
+    Temp,
+    Tank,
   ) %>%
   dplyr::summarise(
     Axis.1 = mean(Axis.1, na.rm = TRUE),
@@ -1687,7 +1697,7 @@ centroids <- ord_data %>%
 jaccard <- plot_ordination(
   ps.skin.rare,
   ordination.jacc,
-  color = "Treatment_main"
+  color = "Tank"
 ) +
   
   geom_point(
@@ -1837,3 +1847,422 @@ jaccard <- plot_ordination(
   )
 
 jaccard
+
+
+
+## Unif ####
+
+ordination.unif = ordinate(ps.skin.rare, method = "PCoA", distance = unif_dist)
+
+jaccard <- plot_ordination(ps.skin.rare, ordination.unif, color = "Treatment_main") + 
+  theme(aspect.ratio=1)
+
+unif <- plot_ordination(
+  ps.skin.rare,
+  ordination.jacc,
+  color = "Treatment_main"
+) +
+  facet_wrap(
+    ~ Ox
+  ) +
+  theme(
+    aspect.ratio = 1
+  )
+
+unif
+
+
+################################################################################
+## unif PCoA WITH TREATMENT CENTROIDS
+################################################################################
+
+# extract coordinates from the ordination
+ord_data <- plot_ordination(
+  ps.skin.rare,
+  ordination.unif,
+  justDF = TRUE
+)
+
+# calculate centroids for each Treatment_main
+centroids <- ord_data %>%
+  dplyr::group_by(
+    Treatment_main,
+    Ox,
+    Temp,
+    Tank,
+  ) %>%
+  dplyr::summarise(
+    Axis.1 = mean(Axis.1, na.rm = TRUE),
+    Axis.2 = mean(Axis.2, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+################################################################################
+## PLOT
+################################################################################
+
+unif <- plot_ordination(
+  ps.skin.rare,
+  ordination.unif,
+  color = "Tank"
+) +
+  
+  geom_point(
+    data = centroids,
+    aes(
+      x = Axis.1,
+      y = Axis.2
+    ),
+    shape = 4,
+    size = 5,
+    stroke = 1.5,
+    colour = "black",
+    inherit.aes = FALSE
+  ) +
+  
+  geom_text(
+    data = centroids,
+    aes(
+      x = Axis.1,
+      y = Axis.2,
+      label = Treatment_main
+    ),
+    colour = "black",
+    size = 4,
+    fontface = "bold",
+    vjust = -1,
+    inherit.aes = FALSE
+  ) +
+  
+  facet_grid(
+    Ox ~ Temp
+  ) +
+  
+  theme(
+    aspect.ratio = 1,
+    axis.text = element_text(size = 14),
+    axis.title = element_text(size = 16),
+    strip.text = element_text(size = 16),
+    legend.text = element_text(size = 12),
+    legend.title = element_text(size = 14)
+  )
+
+unif
+
+
+
+unif_custom <- unif + 
+  geom_point(size = 2.5, alpha = 0.5, shape = 21,
+             colour = "black", stroke = 0.4,
+             aes(fill = Treatment_main)) +
+  stat_ellipse(geom = "path", type = "norm",
+               linetype = "dashed", linewidth = 0.6,
+               aes(colour = Treatment_main)) +
+  #  scale_fill_manual(values = color_map) +
+  #  scale_colour_manual(values = color_map) +
+  theme_minimal(base_size = 18) +
+  theme(
+    aspect.ratio = 1,
+    legend.title = element_blank(),
+    legend.text = element_text(size = 18),
+    legend.position = "none",
+    panel.background = element_blank(),
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    axis.line = element_line(color = "black"),
+    axis.title.x = element_text(size = 18, vjust = -0.5),
+    axis.title.y = element_text(size = 18, vjust = 1),
+    axis.text.x = element_text(size = 18),
+    axis.text.y = element_text(size = 18)
+  ) +
+  coord_cartesian(xlim = c(-0.6, 0.6), ylim = c(-0.6, 0.6)) +
+  labs(x = "\nPCoA axis 1 (25.2%)", y = "PCoA axis 2 (9.6%)\n")
+
+
+################################################################################
+## unif PCoA WITH TREATMENT CENTROIDS
+## FACET BY TIME
+################################################################################
+
+# extract coordinates from the ordination
+ord_data <- plot_ordination(
+  ps.skin.rare,
+  ordination.unif,
+  justDF = TRUE
+)
+
+# calculate centroids for each Treatment_main
+centroids <- ord_data %>%
+  dplyr::group_by(
+    Treatment_main,
+    Week
+  ) %>%
+  dplyr::summarise(
+    Axis.1 = mean(Axis.1, na.rm = TRUE),
+    Axis.2 = mean(Axis.2, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+################################################################################
+## PLOT
+################################################################################
+
+unif <- plot_ordination(
+  ps.skin.rare,
+  ordination.unif,
+  color = "Treatment_main"
+) +
+  
+  geom_point(
+    data = centroids,
+    aes(
+      x = Axis.1,
+      y = Axis.2
+    ),
+    shape = 4,
+    size = 5,
+    stroke = 1.5,
+    colour = "black",
+    inherit.aes = FALSE
+  ) +
+  
+  geom_text(
+    data = centroids,
+    aes(
+      x = Axis.1,
+      y = Axis.2,
+      label = Treatment_main
+    ),
+    colour = "black",
+    size = 4,
+    fontface = "bold",
+    vjust = -1,
+    inherit.aes = FALSE
+  ) +
+  
+  facet_wrap(
+    ~ Week
+  ) +
+  
+  theme(
+    aspect.ratio = 1,
+    axis.text = element_text(size = 14),
+    axis.title = element_text(size = 16),
+    strip.text = element_text(size = 16),
+    legend.text = element_text(size = 12),
+    legend.title = element_text(size = 14)
+  )
+
+unif
+
+
+## wunif ####
+
+ordination.wunif = ordinate(ps.skin.rare, method = "PCoA", distance = wunif_dist)
+
+jaccard <- plot_ordination(ps.skin.rare, ordination.jacc, color = "Treatment_main") + 
+  theme(aspect.ratio=1)
+
+jaccard <- plot_ordination(
+  ps.skin.rare,
+  ordination.jacc,
+  color = "Treatment_main"
+) +
+  facet_wrap(
+    ~ Ox
+  ) +
+  theme(
+    aspect.ratio = 1
+  )
+
+jaccard
+
+
+################################################################################
+## JACCARD PCoA WITH TREATMENT CENTROIDS
+################################################################################
+
+# extract coordinates from the ordination
+ord_data <- plot_ordination(
+  ps.skin.rare,
+  ordination.jacc,
+  justDF = TRUE
+)
+
+# calculate centroids for each Treatment_main
+centroids <- ord_data %>%
+  dplyr::group_by(
+    Treatment_main,
+    Ox,
+    Temp,
+    Tank,
+  ) %>%
+  dplyr::summarise(
+    Axis.1 = mean(Axis.1, na.rm = TRUE),
+    Axis.2 = mean(Axis.2, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+################################################################################
+## PLOT
+################################################################################
+
+jaccard <- plot_ordination(
+  ps.skin.rare,
+  ordination.jacc,
+  color = "Tank"
+) +
+  
+  geom_point(
+    data = centroids,
+    aes(
+      x = Axis.1,
+      y = Axis.2
+    ),
+    shape = 4,
+    size = 5,
+    stroke = 1.5,
+    colour = "black",
+    inherit.aes = FALSE
+  ) +
+  
+  geom_text(
+    data = centroids,
+    aes(
+      x = Axis.1,
+      y = Axis.2,
+      label = Treatment_main
+    ),
+    colour = "black",
+    size = 4,
+    fontface = "bold",
+    vjust = -1,
+    inherit.aes = FALSE
+  ) +
+  
+  facet_grid(
+    Ox ~ Temp
+  ) +
+  
+  theme(
+    aspect.ratio = 1,
+    axis.text = element_text(size = 14),
+    axis.title = element_text(size = 16),
+    strip.text = element_text(size = 16),
+    legend.text = element_text(size = 12),
+    legend.title = element_text(size = 14)
+  )
+
+jaccard
+
+
+
+jaccard_custom <- jaccard + 
+  geom_point(size = 2.5, alpha = 0.5, shape = 21,
+             colour = "black", stroke = 0.4,
+             aes(fill = Treatment_main)) +
+  stat_ellipse(geom = "path", type = "norm",
+               linetype = "dashed", linewidth = 0.6,
+               aes(colour = Treatment_main)) +
+  #  scale_fill_manual(values = color_map) +
+  #  scale_colour_manual(values = color_map) +
+  theme_minimal(base_size = 18) +
+  theme(
+    aspect.ratio = 1,
+    legend.title = element_blank(),
+    legend.text = element_text(size = 18),
+    legend.position = "none",
+    panel.background = element_blank(),
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    axis.line = element_line(color = "black"),
+    axis.title.x = element_text(size = 18, vjust = -0.5),
+    axis.title.y = element_text(size = 18, vjust = 1),
+    axis.text.x = element_text(size = 18),
+    axis.text.y = element_text(size = 18)
+  ) +
+  coord_cartesian(xlim = c(-0.6, 0.6), ylim = c(-0.6, 0.6)) +
+  labs(x = "\nPCoA axis 1 (25.2%)", y = "PCoA axis 2 (9.6%)\n")
+
+
+################################################################################
+## JACCARD PCoA WITH TREATMENT CENTROIDS
+## FACET BY TIME
+################################################################################
+
+# extract coordinates from the ordination
+ord_data <- plot_ordination(
+  ps.skin.rare,
+  ordination.jacc,
+  justDF = TRUE
+)
+
+# calculate centroids for each Treatment_main
+centroids <- ord_data %>%
+  dplyr::group_by(
+    Treatment_main,
+    Week
+  ) %>%
+  dplyr::summarise(
+    Axis.1 = mean(Axis.1, na.rm = TRUE),
+    Axis.2 = mean(Axis.2, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+################################################################################
+## PLOT
+################################################################################
+
+jaccard <- plot_ordination(
+  ps.skin.rare,
+  ordination.jacc,
+  color = "Treatment_main"
+) +
+  
+  geom_point(
+    data = centroids,
+    aes(
+      x = Axis.1,
+      y = Axis.2
+    ),
+    shape = 4,
+    size = 5,
+    stroke = 1.5,
+    colour = "black",
+    inherit.aes = FALSE
+  ) +
+  
+  geom_text(
+    data = centroids,
+    aes(
+      x = Axis.1,
+      y = Axis.2,
+      label = Treatment_main
+    ),
+    colour = "black",
+    size = 4,
+    fontface = "bold",
+    vjust = -1,
+    inherit.aes = FALSE
+  ) +
+  
+  facet_wrap(
+    ~ Week
+  ) +
+  
+  theme(
+    aspect.ratio = 1,
+    axis.text = element_text(size = 14),
+    axis.title = element_text(size = 16),
+    strip.text = element_text(size = 16),
+    legend.text = element_text(size = 12),
+    legend.title = element_text(size = 14)
+  )
+
+jaccard
+
+
+
+
+
+
