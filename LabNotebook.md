@@ -253,3 +253,47 @@ look into tank trajectories
   - stress
 
   - recovery
+
+## 12/7/2026 - Group Project Notes
+
+Worked with Danny to figure out how to make figures that show the
+different tanks and trajectories for each treatment. Also fixed the
+order of the graphs for the PCoA that is faceted by time for Jaccard.
+
+from google: Choose Jaccard when you care about which species exist in a
+community regardless of count (ex. such as checking species turnover or
+whether rare taxa appear or disappear)
+
+Jaccard reveals whether distinct taxa are gained or lost, regardless of
+how abundant they are.
+
+Decided to go forward with Jaccard for plot and presentation because we
+are looking at if taxa are gained or lost. Regardless, the Bray-Curtis
+and Jaccard are incredibly similar and tell a very similar story
+
+```{r}
+# Save all objects in your current workspace to a file
+save.image(file = "my_environment.RData")
+
+# Reload the saved environment in a future session
+load("my_environment.RData")
+```
+
+Jaccard PCoA WITH TREATMENT CENTROIDS - FACET BY TIME
+
+![](images/PCoA_subset_time.png){width="519"}
+
+Interesting figure looking at the general trends in each tank in each
+treatment
+
+![](images/PCoA_treatment_tank.png)
+
+Some interesting results from the weighted unifrac. Unifrac looks at the
+phylogenetic relationship so something here is skewed. There could be
+something in the control that is not in the others that has an extremely
+diverse taxon. More analysis needs to be done on this - network
+analysis. These results are visualized in the following images.
+
+![](images/WUNIFRAC_treatment_and_tank.png)
+
+![](images/WUNIFRAC_time_treatment_main.png)
