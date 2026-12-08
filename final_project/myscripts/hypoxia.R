@@ -913,7 +913,7 @@ print(sample_names(ps.pool))
 ps.pool.perc <- transform_sample_counts(ps.pool, function(x) x/sum(x))
 
 # PHYLA
-glom.p <- tax_glom(ps.pool.perc, taxrank = 'Phylum', NArm = FALSE)
+glom.p <- tax_glom(ps.pool.perc, taxrank = 'Phylum', NArm = TRUE)
 glom.p # should list # taxa as # phyla
 data_glom.p <- psmelt(glom.p) # create data frame from phyloseq object
 data_glom.p$Phylum <- as.character(data_glom.p$Phylum) #convert to character
@@ -960,7 +960,8 @@ data_glom.p$Phylum <- factor(data_glom.p$Phylum,
                                         "Fusobacteriota",
                                         "Proteobacteria",
                                         "Verrucomicrobiota",
-                                        "<5% abundance features")
+                                        "<5% abundance features",
+                                        "NA")
                              )
 
 # plotting
@@ -995,8 +996,18 @@ library(scico)
 
 
 # PHYLA BAR PLOT
+data_glom.p %>% select(Phylum, Treatment_main, Abundance) %>% drop_na() -> data_glom.p2
+
+data_glom.p3 <- subset_taxa(data_glom.p),!is.na("Phylum"
+                                                ))
+df<-as.data.frame(tax_table(data_glom.p))
+is.na(df$Phylum)
+
+
+
+
 phyla <- ggplot(
-  data = data_glom.p,
+  data = data_glom.p2,
   aes(
     x = Treatment_main,
     y = Abundance,
@@ -1007,6 +1018,7 @@ phyla <- ggplot(
     stat = "identity",
     width = 0.9
   ) +
+  scale_fill_discrete(na.value = "gray",labels = function(x) ifelse("NA", "Other", x))+
   labs(
     x = "\nTreatment",
     y = "\nRelative abundance\n"
@@ -1019,19 +1031,19 @@ phyla <- ggplot(
       angle = 45,
       hjust = 1,
       vjust = 1,
-      size = 18
+      size = 12
     ),
     axis.text.y = element_text(
-      size = 18
+      size = 12
     ),
     axis.title = element_text(
-      size = 18
+      size = 12
     ),
     legend.text = element_text(
-      size = 18
+      size = 12
     ),
     legend.title = element_text(
-      size = 18
+      size = 12
     ),
     panel.background = element_blank(),
     strip.background = element_blank(),
@@ -1082,11 +1094,11 @@ class <- ggplot(data=data_glom.c, aes(x = factor(Sample, level=treatment_order),
   labs(x = "\nsample\n", y = "\nrelative abundance\n") +
   scale_x_discrete(labels=treatment_order) + 
   scale_fill_scico_d(palette = "vik") +
-  theme(axis.text.x = element_text(angle = 45, hjust = 1, vjust = 1, size = 18),
-        axis.text.y = element_text(angle = 360, hjust = 1, vjust = 0.5, size = 18),
-        axis.title = element_text(size=18),
-        legend.text = element_text(size=18),
-        legend.title = element_text(size=18)) +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1, vjust = 1, size = 12),
+        axis.text.y = element_text(angle = 360, hjust = 1, vjust = 0.5, size = 12),
+        axis.title = element_text(size=12),
+        legend.text = element_text(size=12),
+        legend.title = element_text(size=12)) +
   theme(strip.background = element_blank(),
         strip.text.x = element_blank()) + #kills the facet headers (= strip)
   theme(panel.background = element_blank())
@@ -1136,29 +1148,32 @@ order <- ggplot(data=data_glom.o, aes(x = factor(Sample, level=treatment_order),
   scale_x_discrete(labels=treatment_order) + 
   #  scale_fill_scico_d(palette = "batlow") +
   scale_fill_scico_d(palette = "vik") +
-  theme(axis.text.x = element_text(angle = 45, hjust = 1, vjust = 1, size = 18),
-        axis.text.y = element_text(angle = 360, hjust = 1, vjust = 0.5, size = 18),
-        axis.title = element_text(size=18),
-        legend.text = element_text(size=18),
-        legend.title = element_text(size=18)) +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1, vjust = 1, size = 12),
+        axis.text.y = element_text(angle = 360, hjust = 1, vjust = 0.5, size = 12),
+        axis.title = element_text(size=12),
+        legend.text = element_text(size=12),
+        legend.title = element_text(size=12)) +
   theme(strip.background = element_blank(),
         strip.text.x = element_blank()) + #kills the facet headers (= strip)
   theme(panel.background = element_blank())
 
 order
 
-#single plot
-#plot_grid(
-#  phyla + theme(axis.text.x = element_blank(), axis.ticks.x = element_blank(), axis.title.x = element_blank()),
-#  class + theme(axis.text.x = element_blank(), axis.ticks.x = element_blank(), axis.title.x = element_blank()),
-#  order,
-#  ncol = 1,
-#  align = 'v', 
-#  rel_heights = c(1, 1, 1.6)  # equalize bar height
-#)
+library(cowplot)
 
-#save.image(file = "bar.RData")
-#load("bar.RData")
+
+#single plot
+plot_grid(
+  phyla + theme(axis.text.x = element_blank(), axis.ticks.x = element_blank(), axis.title.x = element_blank()),
+  class + theme(axis.text.x = element_blank(), axis.ticks.x = element_blank(), axis.title.x = element_blank()),
+  order,
+  ncol = 1,
+  align = 'v', 
+  rel_heights = c(1, 1, 1.6)  # equalize bar height
+  )
+
+save.image(file = "bar.RData")
+load("bar.RData")
 
 
 ################################################################################

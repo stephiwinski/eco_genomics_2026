@@ -297,3 +297,14 @@ analysis. These results are visualized in the following images.
 ![](images/WUNIFRAC_treatment_and_tank.png)
 
 ![](images/WUNIFRAC_time_treatment_main.png)
+
+## 12/8/2026 - Group Project Notes
+
+created a combined figure visualizing the relative abundance of
+different bacteria. visualizing Phylum, Class, and Order.
+
+Phylum was only able to be visualized through 40%.
+
+![](images/combined_plot_bar2.png)
+
+Continual work on paper and presentation.
