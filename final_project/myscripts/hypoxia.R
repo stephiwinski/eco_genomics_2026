@@ -1488,7 +1488,6 @@ centroids <- ord_data %>%
     Treatment_main,
     Ox,
     Temp,
-    Tank,
   ) %>%
   dplyr::summarise(
     Axis.1 = mean(Axis.1, na.rm = TRUE),
@@ -2170,6 +2169,7 @@ p_traj
 
 # corrected jaccard plot sorted by treatment and organized by sampling time
 
+
 p_tank <- ggplot(pcoa_df, aes(Axis.1, Axis.2, colour = Treatment)) +
   geom_point()+
   geom_point(
@@ -2201,8 +2201,8 @@ p_tank <- ggplot(pcoa_df, aes(Axis.1, Axis.2, colour = Treatment)) +
     ~ Week
   ) +
   labs(
-    x = "22.8%",
-    y = "8.2%",
+    x = "4.3%",
+    y = "2.5%",
     colour = "Treatment"
   ) +
   theme(
@@ -2216,5 +2216,4 @@ p_tank <- ggplot(pcoa_df, aes(Axis.1, Axis.2, colour = Treatment)) +
   theme_bw()
 
 p_tank
-
 
