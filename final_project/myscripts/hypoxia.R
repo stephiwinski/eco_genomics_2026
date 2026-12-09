@@ -1176,428 +1176,9 @@ save.image(file = "bar.RData")
 load("bar.RData")
 
 
-################################################################################
-## ALPHA DIVERSITY
-################################################################################
 
-install.packages("knitr")
-library(knitr)
 
-# get an overview of diversity in samples for all available indices of alpha diversity
-alpha_table <- microbiome::alpha(ps.skin.rare, index = "all")
-kable(head(alpha_table))
-
-######################## to include FAITH's PD
-# extract OTU table and transpose to samples × taxa
-otu_table_pd <- as(otu_table(ps.skin.rare), "matrix")
-
-# transpose for PICANTE
-otu_table_for_pd <- t(otu_table_pd)
-
-# extract phylogenetic tree
-phy_tree_pd <- phy_tree(ps.skin.rare)
-head(phy_tree_pd$tip.label)  # Should match rownames of `otu_table_pd`
-
-# Ensure taxa names match
-if (!all(rownames(otu_table_pd) %in% phy_tree_pd$tip.label)) {
-  stop("Some taxa in the OTU table are missing from the phylogenetic tree")
-}
-
-# calculate Faith's PD
-faith_pd <- pd(otu_table_for_pd, phy_tree_pd, include.root = TRUE)
-
-# add to alpha_table
-faith_pd_output <- as.data.frame(faith_pd)
-
-# convert rownames (sample names) to a column
-faith_pd_output <- faith_pd %>%
-  rownames_to_column(var = "SampleID")
-
-# convert alpha_table rownames to a column (if sample names are rownames there too)
-alpha_table_output <- alpha_table %>%
-  rownames_to_column(var = "SampleID")
-
-# join by SampleID
-alpha_table_output <- alpha_table_output %>%
-  left_join(faith_pd_output, by = "SampleID")
-
-# optional: convert SampleID back to rownames if you want
-# remove existing rownames first by converting to a plain data frame
-alpha_table <- alpha_table_output %>% 
-  as.data.frame() %>%           # ensure it's a plain data frame (no rownames)
-  remove_rownames() %>%        # remove rownames
-  column_to_rownames(var = "SampleID")  # convert SampleID column to rownames
-
-# prepare alpha_table with SampleID as a column
-alpha_df <- alpha_table %>%
-  as.data.frame() %>%
-  rownames_to_column(var = "SampleID")
-
-# prepare meta with proper SampleID column name - follow this or the metadata as as a phyloseq object and not a data frame and dplyr cannot merge data
-meta_df <- as(sample_data(ps.skin.rare), "data.frame")
-class(meta_df)
-colnames(meta_df)[colnames(meta_df) == "sample"] <- "SampleID"
-
-# prepare meta with proper SampleID column name - follow this or the metadata stas as a phyloseq object and not a data frame and dplyr cannot merge data
-# fix because 1st column was rowname and not sampleID
-meta_df <- as(sample_data(ps.skin.rare), "data.frame")
-class(meta_df)
-meta_df <- meta_df %>%
-  tibble::rownames_to_column(var = "SampleID")
-
-# join into a new data frame for plotting
-plot_data <- left_join(alpha_df, meta_df %>% 
-                         select(SampleID, Treatment_main, Tank, Week, Ox, Temp, Temp_1), 
-                       by = "SampleID")
-
-#custom  colours
-my_colors_12 <- scico(n = 12, palette = "vik")
-print(my_colors_12)  # just to check
-#"#001260" "#013678" "#095B90" "#4088AE" "#89B7CD" "#D1E0E8" "#EBD2C4"
-#"#D9A587" "#C77B50" "#B04F1B" "#811F06" "#590007"
-
-# CUSTOM colours for publication
-# "#E7C6B2", "#C98157", "#9D3709",
-# example
-#color_map.0 <- c(
-#  "sponge" = my_colors_6[1],
-#  "sediment" = my_colors_6[3],
-#  "water" = my_colors_6[6]
-#)
-
-color_map <- c(
-  "1_Norm_25" = "#001260",
-  "1_Norm_35" = "#A6C9D9",
-  "1_Hyp_25" = "#590007"
-)
-
-obs <- ggplot(plot_data, aes(
-#  x = factor(type_1, levels = names(color_map)),
-  x = factor(Treatment_main),
-    y = observed,
-  fill = Treatment_main,
-  color = Treatment_main)) +    # also map color for dots outline
-#  scale_x_discrete(labels=c('sponge' = 'sponge', 
-#                            'sediment' = 'sediment', 
-#                            'water'  = 'water')) + 
-  geom_boxplot(alpha = 0.5, outlier.shape = NA, width = 0.5) +
-  geom_jitter(width = 0.15, alpha = 1.0, size = 2.2, shape = 21) +  # shape 21 has fill + border
-#  scale_fill_manual(values = color_map) +
-#  scale_color_manual(values = color_map) +  # keep dot border same as fill
-  labs(x = "\nsample\n", y = "\nobserved features\n") +
-  theme_minimal() +
-  theme(
-    panel.grid = element_blank(),   # removes grey grid
-    axis.line = element_line(color = "black", size = 0.8),  # black axis lines with thickness 0.8
-    axis.text.x = element_text(angle = 90, hjust = 1, vjust = 0.5, size = 18),
-    axis.text.y = element_text(size = 18),
-    axis.title = element_text(size = 18),
-    legend.position = "none"
-  )
-
-obs
-
-shan <- ggplot(plot_data, aes(
-  x = factor(Treatment_main),
-  y = diversity_shannon,
-  fill = Treatment_main,
-  color = Treatment_main)) +    # also map color for dots outline
-#  scale_x_discrete(labels=c('sponge' = 'sponge', 
-#                            'sediment' = 'sediment', 
-#                            'water'  = 'water')) + 
-  geom_boxplot(alpha = 0.5, outlier.shape = NA, width = 0.5) +
-  geom_jitter(width = 0.15, alpha = 1.0, size = 2.2, shape = 21) +  # shape 21 has fill + border
-#  scale_fill_manual(values = color_map) +
-#  scale_color_manual(values = color_map) +  # keep dot border same as fill
-  labs(x = "\nsample\n", y = "\nShannon index\n") +
-  theme_minimal() +
-  theme(
-    panel.grid = element_blank(),   # removes grey grid
-    axis.line = element_line(color = "black", size = 0.8),  # black axis lines with thickness 0.8
-    axis.text.x = element_text(angle = 90, hjust = 1, vjust = 0.5, size = 18),
-    axis.text.y = element_text(size = 18),
-    axis.title = element_text(size = 18),
-    legend.position = "none"
-  )
-
-shan
-
-faith <- ggplot(plot_data, aes(
-  x = factor(Treatment_main),
-  y = PD,
-  fill = Treatment_main,
-  color = Treatment_main)) +    # also map color for dots outline
-#  scale_x_discrete(labels=c('sponge' = 'sponge', 
-#                            'sediment' = 'sediment', 
-#                            'water'  = 'water')) + 
-  geom_boxplot(alpha = 0.5, outlier.shape = NA, width = 0.5) +
-  geom_jitter(width = 0.15, alpha = 1.0, size = 2.2, shape = 21) +  # shape 21 has fill + border
-#  scale_fill_manual(values = color_map) +
-#  scale_color_manual(values = color_map) +  # keep dot border same as fill
-  labs(x = "\nsample\n", y = "\nFaith's PD\n") +
-  theme_minimal() +
-  theme(
-    panel.grid = element_blank(),   # removes grey grid
-    axis.line = element_line(color = "black", size = 0.8),  # black axis lines with thickness 0.8
-    axis.text.x = element_text(angle = 90, hjust = 1, vjust = 0.5, size = 18),
-    axis.text.y = element_text(size = 18),
-    axis.title = element_text(size = 18),
-    legend.position = "none"
-  )
-
-faith
-
-#save.image(file = "alpha.RData")
-#load("alpha.RData")
-
-## SIGNIFICANCE TESTING
-## pairwise Kruskal Wallis
-res.kruskal <- plot_data %>% kruskal_test(observed ~ Treatment_main)
-res.kruskal
-# 
-
-# pairwise comparisons
-# DUNNS test
-dunn_pwc <- plot_data %>% dunn_test(observed ~ Treatment_main, p.adjust.method = "bonferroni") 
-print(n = 100, dunn_pwc)
-
-# Shannon
-res.kruskal.s <- plot_data %>% kruskal_test(diversity_shannon ~ Treatment_main)
-res.kruskal.s
-dunn_pwc.s <- plot_data %>% dunn_test(diversity_shannon ~ Treatment_main, p.adjust.method = "bonferroni") 
-print(n = 100, dunn_pwc.s)
-
-# Faith
-res.kruskal.pd <- plot_data %>% kruskal_test(PD ~ Treatment_main)
-res.kruskal.pd
-dunn_pwc.pd <- plot_data %>% dunn_test(PD ~ Treatment_main, p.adjust.method = "bonferroni") 
-print(n = 100, dunn_pwc.pd)
-
-#save.image(file = "enclosure.bar.alpha.97.RData")
-#load("enclosure.bar.alpha.97.RData")
-
-################################################################################
-## ALPHA DIVERSITY
-## EFFECTS OF OXYGEN, TEMPERATURE AND THEIR INTERACTION
-## ACCOUNTING FOR TANK
-################################################################################
-
-library(lme4)
-library(lmerTest)
-library(emmeans)
-library(dplyr)
-
-################################################################################
-## PREPARE DATA
-################################################################################
-
-alpha_data <- plot_data %>%
-  mutate(
-    Tank = factor(Tank),
-    Ox = factor(Ox),
-    Temp = factor(Temp),
-    Week = factor(Week)
-  )
-
-################################################################################
-## CHECK THE DATA
-################################################################################
-
-table(alpha_data$Week, useNA = "ifany")
-
-table(
-  alpha_data$Week,
-  alpha_data$Ox,
-  alpha_data$Temp,
-  useNA = "ifany"
-)
-
-table(alpha_data$Tank, useNA = "ifany")
-
-
-################################################################################
-## SET WEEK ORDER
-################################################################################
-
-alpha_data$Week <- factor(
-  alpha_data$Week,
-  levels = c("A", "R", "S")
-)
-
-################################################################################
-## NOTE
-##
-## In your data:
-##
-## A = Week 1 / acclimation
-## R = Week 3 / during oxygen treatment
-## S = Week 4 / after oxygen treatment
-##
-## Check this with:
-################################################################################
-
-table(alpha_data$Week, alpha_data$Week_1)
-
-################################################################################
-## MODEL 1:
-## CHANGE FROM WEEK 1 -> WEEK 3
-################################################################################
-
-alpha_13 <- alpha_data %>%
-  filter(
-    Week %in% c("A", "R")
-  ) %>%
-  droplevels()
-
-alpha_13$Week <- factor(
-  alpha_13$Week,
-  levels = c("A", "R")
-)
-
-################################################################################
-## LMM
-################################################################################
-
-model_13 <- lmer(
-  diversity_shannon ~ Week * Ox * Temp + (1 | Tank),
-  data = alpha_13,
-  REML = TRUE
-)
-
-summary(model_13)
-
-anova(model_13)
-
-
-################################################################################
-## ESTIMATED MEANS
-## Useful for interpreting the Week x Ox x Temp interaction
-################################################################################
-
-emmeans(
-  model_13,
-  ~ Week * Ox * Temp
-)
-
-################################################################################
-## TEST CHANGE BETWEEN WEEK 1 AND WEEK 3
-## WITHIN EACH OXYGEN x TEMPERATURE COMBINATION
-################################################################################
-
-emmeans(
-  model_13,
-  pairwise ~ Week | Ox * Temp
-)
-
-
-################################################################################
-## MODEL 2:
-## CHANGE FROM WEEK 3 -> WEEK 4
-################################################################################
-
-alpha_34 <- alpha_data %>%
-  filter(
-    Week %in% c("R", "S")
-  ) %>%
-  droplevels()
-
-alpha_34$Week <- factor(
-  alpha_34$Week,
-  levels = c("R", "S")
-)
-
-################################################################################
-## LMM
-################################################################################
-
-model_34 <- lmer(
-  diversity_shannon ~ Week * Ox * Temp + (1 | Tank),
-  data = alpha_34,
-  REML = TRUE
-)
-
-summary(model_34)
-
-anova(model_34)
-
-
-################################################################################
-## ESTIMATED MEANS
-################################################################################
-
-emmeans(
-  model_34,
-  ~ Week * Ox * Temp
-)
-
-################################################################################
-## TEST CHANGE BETWEEN WEEK 3 AND WEEK 4
-## WITHIN EACH OXYGEN x TEMPERATURE COMBINATION
-################################################################################
-
-emmeans(
-  model_34,
-  pairwise ~ Week | Ox * Temp
-)
-
-
-################################################################################
-## OTHER ALPHA-DIVERSITY MEASURES
-################################################################################
-##
-## You can repeat the same models for other diversity measures.
-##
-## Example: inverse Simpson
-################################################################################
-
-model_13_invSimpson <- lmer(
-  diversity_inverse_simpson ~ Week * Ox * Temp + (1 | Tank),
-  data = alpha_13,
-  REML = TRUE
-)
-
-summary(model_13_invSimpson)
-
-anova(model_13_invSimpson)
-
-
-model_34_invSimpson <- lmer(
-  diversity_inverse_simpson ~ Week * Ox * Temp + (1 | Tank),
-  data = alpha_34,
-  REML = TRUE
-)
-
-summary(model_34_invSimpson)
-
-anova(model_34_invSimpson)
-
-
-################################################################################
-## EXAMPLE: OBSERVED RICHNESS
-################################################################################
-
-model_13_observed <- lmer(
-  observed ~ Week * Ox * Temp + (1 | Tank),
-  data = alpha_13,
-  REML = TRUE
-)
-
-summary(model_13_observed)
-
-anova(model_13_observed)
-
-
-model_34_observed <- lmer(
-  observed ~ Week * Ox * Temp + (1 | Tank),
-  data = alpha_34,
-  REML = TRUE
-)
-
-summary(model_34_observed)
-
-anova(model_34_observed)
-
-## Beta ####
+## Beta Diversity ####
 ###############################################################
 ## DISTANCE MATRICES
 ###############################################################
@@ -1624,6 +1205,9 @@ jacc.adonis.simple <- adonis2(
   by = "margin"
 )
 
+jacc.adonis.simple
+
+
 ## BRAY
 bray.adonis.simple <- adonis2(
   #  bray_dist ~ type_1 + stream_1 + location,
@@ -1632,6 +1216,8 @@ bray.adonis.simple <- adonis2(
   permutations = 9999,
   by = "margin"
 )
+
+bray.adonis.simple
 
 ## UNIFRAC
 unif.adonis.simple <- adonis2(
@@ -1642,6 +1228,9 @@ unif.adonis.simple <- adonis2(
   by = "margin"
 )
 
+unif.adonis.simple
+
+
 ## WUNIFRAC
 wunif.adonis.simple <- adonis2(
   #  wunif_dist ~ type_1 + stream_1 + location,
@@ -1651,7 +1240,7 @@ wunif.adonis.simple <- adonis2(
   by = "margin"
 )
 
-
+wunif.adonis.simple
 
 ## BRAY ####
 ordination.bray = ordinate(ps.skin.rare, method = "PCoA", distance = bray_dist)
@@ -2627,3 +2216,5 @@ p_tank <- ggplot(pcoa_df, aes(Axis.1, Axis.2, colour = Treatment)) +
   theme_bw()
 
 p_tank
+
+

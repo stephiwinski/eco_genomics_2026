@@ -308,3 +308,55 @@ Phylum was only able to be visualized through 40%.
 ![](images/combined_plot_bar2.png)
 
 Continual work on paper and presentation.
+
+## 12/9/2026 - Group Project Notes
+
+statistical results from PERMANOVA using adonis2 function
+
+**jaccard**
+
+```         
+         Df SumOfSqs      R2      F Pr(>F)    
+Week       2    5.171 0.02920 6.1643  1e-04 ***
+Temp       1    1.279 0.00722 3.0495  1e-04 ***
+Ox         1    1.145 0.00647 2.7303  1e-04 ***
+Residual 404  169.437 0.95694                  
+Total    408  177.061 1.00000 
+```
+
+**bray**
+
+```         
+         Df SumOfSqs      R2       F Pr(>F)    
+Week       2    7.603 0.04784 10.3467  1e-04 ***
+Temp       1    1.252 0.00788  3.4086  1e-04 ***
+Ox         1    1.571 0.00988  4.2755  1e-04 ***
+Residual 404  148.426 0.93405                   
+Total    408  158.905 1.00000    
+```
+
+**unifrac**
+
+```         
+    Df SumOfSqs      R2      F Pr(>F)    
+Week       2    4.236 0.02280 4.7785  1e-04 ***
+Temp       1    1.331 0.00717 3.0039  1e-04 ***
+Ox         1    1.100 0.00592 2.4813  1e-04 ***
+Residual 404  179.075 0.96400                  
+Total    408  185.761 1.00000       
+```
+
+**weighted unifrac**
+
+```         
+       Df SumOfSqs      R2      F Pr(>F)    
+Week       2 0.001991 0.02752 5.8673  1e-04 ***
+Temp       1 0.000892 0.01233 5.2551  1e-04 ***
+Ox         1 0.000836 0.01156 4.9297  1e-04 ***
+Residual 404 0.068545 0.94752                  
+Total    408 0.072341 1.00000       
+```
+
+all results are significant, but most of them only account for 4-5% of
+variation in the samples. Weighted unifrac had the highest F values for
+Temperature and Oxygen. Bray-Curtis had the highest F value for week.
